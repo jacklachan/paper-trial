@@ -87,11 +87,19 @@ def proposal_poller() -> None:
 
 
 class _Health(BaseHTTPRequestHandler):
-    def do_GET(self):
+    def _ok(self, body: bool):
         self.send_response(200)
         self.send_header("Content-Type", "text/plain")
+        self.send_header("Content-Length", "14")
         self.end_headers()
-        self.wfile.write(b"paper trail ok")
+        if body:
+            self.wfile.write(b"paper trail ok")
+
+    def do_GET(self):
+        self._ok(body=True)
+
+    def do_HEAD(self):  # uptime pingers use HEAD
+        self._ok(body=False)
 
     def log_message(self, *args):
         pass  # keep pinger noise out of the logs
@@ -100,7 +108,12 @@ class _Health(BaseHTTPRequestHandler):
 def health_server() -> None:
     """Keeps free-tier hosts (Render) alive: an uptime pinger hits this port."""
     port = int(os.environ.get("PORT", "10000"))
-    ThreadingHTTPServer(("0.0.0.0", port), _Health).serve_forever()
+    try:
+        server = ThreadingHTTPServer(("0.0.0.0", port), _Health)
+        logging.info("health server listening on :%d", port)
+        server.serve_forever()
+    except Exception:
+        logging.exception("health server died")
 
 
 if __name__ == "__main__":
