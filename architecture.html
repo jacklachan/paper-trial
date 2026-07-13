@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Paper Trail — Architecture</title>
+<style>
+  body { background:#1a1d21; font-family:'Segoe UI',system-ui,sans-serif; color:#e8e8e8;
+         display:flex; justify-content:center; padding:40px; }
+  .board { width:980px; }
+  h1 { font-size:26px; margin:0 0 4px; } h1 span { color:#e8912d; }
+  .sub { color:#9a9da1; margin-bottom:28px; font-size:14px; }
+  .row { display:flex; gap:18px; align-items:stretch; }
+  .col { display:flex; flex-direction:column; gap:12px; flex:1; }
+  .box { background:#232629; border:1px solid #3a3d42; border-radius:10px; padding:14px 16px; }
+  .box h3 { margin:0 0 6px; font-size:14px; color:#fff; }
+  .box p { margin:0; font-size:12px; color:#b8bbbf; line-height:1.5; }
+  .slack { border-left:4px solid #611f69; }
+  .core  { border-left:4px solid #e8912d; }
+  .mcp   { border-left:4px solid #36c5f0; }
+  .ai    { border-left:4px solid #2eb67d; }
+  .arrow { display:flex; align-items:center; justify-content:center; color:#6a6d72;
+           font-size:22px; padding:0 2px; }
+  .lane-label { font-size:11px; letter-spacing:2px; text-transform:uppercase; color:#7a7d82; margin:18px 0 8px; }
+  .tag { display:inline-block; background:#2d3136; border-radius:4px; padding:1px 7px;
+         font-size:11px; color:#e8912d; margin-top:6px; }
+</style>
+</head>
+<body>
+<div class="board">
+  <h1>📎 Paper Trail <span>— architecture</span></h1>
+  <div class="sub">Your team's decisions, with receipts. Slack agent + SQLite ledger + MCP server.</div>
+
+  <div class="lane-label">Inside Slack (Bolt for Python · Socket Mode · Block Kit)</div>
+  <div class="row">
+    <div class="col">
+      <div class="box slack"><h3>⋮ Message shortcut — “Log decision”</h3>
+        <p>Any thread → AI reads it → modal opens <b>prefilled</b> (title, decision, why, alternatives, deciders). Human confirms before anything is written.</p></div>
+      <div class="box slack"><h3>👂 Proactive capture</h3>
+        <p>Decision-shaped messages (“final call…”, “let's go with…”) trigger a private “log this?” nudge. One click → same modal.</p></div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="col">
+      <div class="box core"><h3>🗂 The Ledger (SQLite)</h3>
+        <p>Decisions are never deleted — superseding creates a v2 that links to v1. Every record keeps its Slack thread permalink: the receipt.</p>
+        <span class="tag">supersede chains</span> <span class="tag">thread permalinks</span></div>
+      <div class="box slack"><h3>🏠 App Home</h3>
+        <p>Browsable Block Kit ledger: decision cards, channel filter, supersede history, jump-to-thread.</p></div>
+      <div class="box slack"><h3>💬 @Paper Trail why…?</h3>
+        <p>Keyword retrieval over the ledger → sourced answer. Every claim links back to its thread — grounded, never invented.</p></div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="col">
+      <div class="box ai"><h3>✨ AI layer (drafts only)</h3>
+        <p>Thread → structured decision record; question + records → synthesized answer. Provider chain: Gemini → Groq → heuristic fallback. AI drafts, people decide.</p></div>
+      <div class="box mcp"><h3>🔌 MCP server</h3>
+        <p><b>The ledger leaves Slack.</b> <code>list_decisions</code> · <code>search_decisions</code> · <code>get_decision</code> over the same SQLite — Claude, Cursor, any MCP client can check the decision record mid-task.</p>
+        <p style="margin-top:6px"><b>And it works both ways:</b> <code>propose_decision</code> lets an AI tool propose — Paper Trail posts an approval card in Slack, a human reviews and confirms. Nothing enters the ledger without a person.</p>
+        <span class="tag">MCP server integration — qualifying technology</span>
+        <span class="tag">human-gated writes</span></div>
+    </div>
+  </div>
+
+  <div class="lane-label" style="margin-top:22px">Outside Slack</div>
+  <div class="row">
+    <div class="box mcp" style="flex:1"><h3>🧠 Claude Desktop / Cursor / any MCP client</h3>
+      <p>“Search Paper Trail before refactoring the cache layer” → the team's decision history, with Slack thread receipts, inside every AI tool you already use. Not possible without MCP.</p></div>
+  </div>
+</div>
+</body>
+</html>

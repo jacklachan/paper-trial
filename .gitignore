@@ -1,0 +1,14 @@
+# secrets — never commit
+.env
+
+# local state
+ledger.db
+*.db
+
+# python
+.venv/
+__pycache__/
+*.pyc
+
+# local working files
+SUBMISSION.md
