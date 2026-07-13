@@ -4,6 +4,7 @@
 # local state
 ledger.db
 *.db
+!ledger.seed.db
 
 # python
 .venv/

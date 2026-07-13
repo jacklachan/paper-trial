@@ -16,8 +16,10 @@ for _stream in (sys.stdout, sys.stderr):
     except (AttributeError, ValueError):
         pass
 
+import shutil
 import threading
 import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from dotenv import load_dotenv
 from slack_bolt import App
@@ -28,6 +30,15 @@ from paper_trail.listeners import register
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO)
+
+# On ephemeral hosts (Render free tier) the disk resets on restart. If the
+# ledger is missing, restore the committed snapshot so judges never see an
+# empty app; fall back to demo seeding.
+_here = os.path.dirname(os.path.abspath(__file__))
+_db = os.environ.get("PAPER_TRAIL_DB", os.path.join(_here, "ledger.db"))
+_snapshot = os.path.join(_here, "ledger.seed.db")
+if not os.path.exists(_db) and os.path.exists(_snapshot):
+    shutil.copyfile(_snapshot, _db)
 
 app = App(token=os.environ["SLACK_BOT_TOKEN"])
 register(app)
@@ -75,8 +86,26 @@ def proposal_poller() -> None:
         time.sleep(8)
 
 
+class _Health(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain")
+        self.end_headers()
+        self.wfile.write(b"paper trail ok")
+
+    def log_message(self, *args):
+        pass  # keep pinger noise out of the logs
+
+
+def health_server() -> None:
+    """Keeps free-tier hosts (Render) alive: an uptime pinger hits this port."""
+    port = int(os.environ.get("PORT", "10000"))
+    ThreadingHTTPServer(("0.0.0.0", port), _Health).serve_forever()
+
+
 if __name__ == "__main__":
     threading.Thread(target=proposal_poller, daemon=True).start()
+    threading.Thread(target=health_server, daemon=True).start()
     handler = SocketModeHandler(app, os.environ["SLACK_APP_TOKEN"])
     print("Paper Trail is listening...")
     handler.start()
